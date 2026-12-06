@@ -1,5 +1,9 @@
 import { h, mount, toast } from './dom.js';
-import { state, init, refresh, subscribe } from './data.js';
+import { state, init, refresh, subscribe, hasPending, pollIssues } from './data.js';
+import { flush, enqueue } from './outbox.js';
+import { logView } from './views/log.js';
+import { editView, detailActions, configEditor } from './views/edit.js';
+import { retryCommand } from '../../core/commands.mjs';
 import { requestPersistence, getSettings, saveSettings, DEMO_REPO } from './store.js';
 import { weekView } from './views/week.js';
 import { historyView } from './views/history.js';
@@ -15,8 +19,9 @@ function route() {
   return { name, arg: arg ? decodeURIComponent(arg) : null };
 }
 
-function render() {
+function render(fromData) {
   const r = route();
+  if (fromData && (r.name === 'log' || r.name === 'edit')) return; // don't wipe a form the user is filling in
   let content;
   let tab = r.name;
   switch (r.name) {
@@ -24,10 +29,18 @@ function render() {
       content = historyView();
       break;
     case 'settings':
-      content = settingsView();
+      content = settingsView({ extra: { config: configEditor } });
       break;
     case 'entry':
-      content = detailView(r.arg);
+      content = detailView(r.arg, { actions: detailActions });
+      tab = 'week';
+      break;
+    case 'edit':
+      content = editView(r.arg);
+      tab = 'week';
+      break;
+    case 'log':
+      content = logView({ done: () => { location.hash = '#/week'; } });
       tab = 'week';
       break;
     case 'day':
@@ -37,7 +50,7 @@ function render() {
       let date = null;
       if (r.arg && /^\d{4}-W\d{2}$/.test(r.arg)) date = weekKeyStart(r.arg);
       else if (r.arg && /^\d{4}-\d{2}-\d{2}$/.test(r.arg)) date = r.arg;
-      content = weekView({ date, onLog: () => toast('Logging comes in the next build step.'), onRetry: null });
+      content = weekView({ date, onLog: () => { location.hash = '#/log'; }, onRetry: () => { enqueue(retryCommand()); toast('Retry sent'); } });
     }
   }
   mount(view, content);
@@ -90,14 +103,50 @@ if ('serviceWorker' in navigator) {
 
 // ---------------------------------------------------------------- wiring
 
-subscribe(render);
+subscribe(() => { render(true); schedulePoll(); });
 window.addEventListener('hashchange', () => {
   render();
   window.scrollTo(0, 0);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') refresh();
+  if (document.visibilityState === 'visible') {
+    flush();
+    refresh();
+  }
 });
+window.addEventListener('online', () => {
+  flush();
+  refresh();
+});
+
+// ---------------------------------------------------------------- polling
+// While something is pending: every ~10 s for 5 minutes, then every minute.
+let pollTimer = null;
+let pollSince = null;
+let lastPending = 0;
+function schedulePoll() {
+  const n = (state.raw?.issues?.length || 0) + (state.view.outbox || 0);
+  if (n > lastPending) pollSince = Date.now(); // something new: poll fast again
+  lastPending = n;
+  if (!hasPending()) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+    pollSince = null;
+    return;
+  }
+  if (pollTimer) return;
+  pollSince ||= Date.now();
+  const delay = Date.now() - pollSince < 5 * 60000 ? 10000 : 60000;
+  pollTimer = setTimeout(async () => {
+    pollTimer = null;
+    if (document.visibilityState === 'visible') {
+      await flush();
+      await pollIssues();
+    }
+    schedulePoll();
+  }, delay);
+}
+
 setInterval(() => {
   // keep "Synced N min ago" fresh
   const t = document.querySelector('.sync-text');
@@ -109,4 +158,4 @@ if (new URLSearchParams(location.search).has('demo') && !getSettings().repo) sav
 
 requestPersistence();
 render();
-init();
+init().then(() => flush());

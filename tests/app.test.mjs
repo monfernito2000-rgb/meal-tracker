@@ -53,3 +53,13 @@ test('CSP, no inline scripts, relative manifest paths, no innerHTML', () => {
     assert.ok(!/fetch\(['"`]https?:\/\/(?!api\.github\.com)/.test(readFileSync(join(app, 'js', String(f)), 'utf8')), `${f} talks to another host`);
   }
 });
+
+test('log sheet: "Place: description" prefix picks a known place', async () => {
+  const { splitPlacePrefix } = await import('../app/js/views/log.js');
+  const places = ['CROUS', 'Le Magnan', 'Home', 'Restaurant', 'Other'];
+  assert.deepEqual(splitPlacePrefix('CROUS: poulet basquaise, riz, yaourt', places), { place: 'CROUS', text: 'poulet basquaise, riz, yaourt' });
+  assert.deepEqual(splitPlacePrefix('Magnan: steak haché, frites', places), { place: 'Le Magnan', text: 'steak haché, frites' });
+  assert.deepEqual(splitPlacePrefix('crous : pâtes', places), { place: 'CROUS', text: 'pâtes' });
+  assert.deepEqual(splitPlacePrefix('Note: rien', places), { place: null, text: 'Note: rien' });
+  assert.deepEqual(splitPlacePrefix('pâtes au thon', places), { place: null, text: 'pâtes au thon' });
+});

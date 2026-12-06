@@ -30,6 +30,41 @@ export function subscribe(fn) {
 function emit() {
   for (const fn of listeners) fn(state);
 }
+export function notify() {
+  emit();
+}
+
+/** Anything not yet reflected in the data files? */
+export function hasPending() {
+  return (state.raw?.issues?.length || 0) + getOutbox().length > 0;
+}
+
+/** Cheap poll: re-list open issues; reload the data files when one was closed. */
+export async function pollIssues() {
+  const s = getSettings();
+  if (isDemo(s) || !s.repo || !s.token || !state.raw) return;
+  if (inflight) return inflight;
+  try {
+    const issues = await githubClient(s).listOpenIssues();
+    const now = new Set(issues.map((i) => i.number));
+    const closed = (state.raw.issues || []).some((i) => !now.has(i.number));
+    if (closed) return refresh();
+    state.raw.issues = issues;
+    state.error = null;
+    state.errorStatus = null;
+    state.status = 'ok';
+    state.syncedAt = Date.now();
+    saveCache({ repo: s.repo, raw: state.raw, syncedAt: state.syncedAt });
+  } catch (e) {
+    state.errorStatus = e instanceof GitHubError ? e.status : null;
+    if (state.errorStatus === 401) {
+      state.status = 'error';
+      state.error = e.message;
+    }
+  }
+  derive();
+  emit();
+}
 
 export function timeZone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || state.view.config.timezone || 'Europe/Paris';
@@ -155,7 +190,7 @@ export function derive() {
       else pending += 1;
     }
   }
-  state.view = { entries: r.entries, config, pending, failed, authProblem, openIssues: issues };
+  state.view = { entries: r.entries, config, pending, failed, authProblem, openIssues: issues, outbox: getOutbox().length };
 }
 
 export function entryById(id) {

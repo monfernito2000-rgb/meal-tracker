@@ -3,7 +3,6 @@ import { getSettings, saveSettings, resetAll, DEMO_REPO, isDemo } from '../store
 import { githubClient } from '../github.js';
 import { state, refresh } from '../data.js';
 import { entriesToCsv } from '../../../core/csv.mjs';
-import { int } from '../format.js';
 import { VERSION } from '../version.js';
 
 export function settingsView({ extra } = {}) {
@@ -60,11 +59,9 @@ export function settingsView({ extra } = {}) {
         : h('p', { class: 'note' }, 'No repository yet? ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); saveSettings({ repo: DEMO_REPO, token: '' }); refresh(); location.hash = '#/week'; } }, 'Try the demo data'))),
 
     h('section', { class: 'card' },
-      h('h2', null, 'Daily targets'),
-      h('div', { class: 'kv' }, h('span', { class: 'muted' }, 'Energy'), h('span', { class: 'num' }, cfg.targets.daily_kcal ? `${int(cfg.targets.daily_kcal)} kcal / day` : 'not set')),
-      h('div', { class: 'kv' }, h('span', { class: 'muted' }, 'Protein'), h('span', { class: 'num' }, cfg.targets.daily_protein_g ? `${cfg.targets.daily_protein_g} g / day` : 'not set')),
-      h('div', { class: 'kv' }, h('span', { class: 'muted' }, 'Places'), h('span', null, cfg.places.join(', '))),
-      extra?.config ? extra.config() : h('p', { class: 'note' }, 'Editing targets, places and favorites comes with logging.')),
+      h('h2', null, 'Targets and places'),
+      h('p', { class: 'note', style: { marginTop: 0 } }, 'Optional. Weekly target = 7 × daily. Leave empty for no target.'),
+      extra?.config ? extra.config() : null),
 
     h('section', { class: 'card' },
       h('h2', null, 'Your data'),

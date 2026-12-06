@@ -228,3 +228,35 @@ ol.steps li { margin-bottom: 4px; }
 @media (prefers-color-scheme: dark) {
   .fab, .btn:not(.secondary):not(.danger) { color: #0f1a14; }
 }
+
+/* ---------- log sheet & forms (phase 4) ---------- */
+.big-input { font-size: 1.15rem; resize: none; min-height: 64px; }
+.label { font-size: 0.85rem; color: var(--muted); margin: 14px 0 6px; }
+.label:first-child { margin-top: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  min-height: var(--tap); padding: 0 16px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--bg); cursor: pointer; font-weight: 500;
+}
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two .field { margin-bottom: 10px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--tap); margin-top: 12px; cursor: pointer; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
+.numbers { margin-top: 8px; }
+.favs { margin-top: 12px; }
+.fav-row { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.fav-row::-webkit-scrollbar { display: none; }
+.fav {
+  flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  min-height: 56px; max-width: 220px; padding: 8px 12px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--bg); cursor: pointer; text-align: left;
+}
+.fav:active { background: var(--accent-soft); }
+.fav-name { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 196px; }
+.fav-num { font-size: 0.8rem; color: var(--muted); }
+.link-btn { display: inline-flex; align-items: center; text-decoration: none; }
+select.input { appearance: auto; }
+@media (prefers-color-scheme: dark) {
+  .chip.on { color: #0f1a14; }
+}
