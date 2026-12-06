@@ -54,7 +54,22 @@ export function renderReadme(entries, config, todayDate, generatedAt = new Date(
     out.push(`| ${s.week} | ${s.start.slice(5)} to ${s.end.slice(5)} | ${fmtInt(s.kcal)} | ${s.protein_g} | ${s.daysLogged}/7 | ${s.daysLogged ? fmtInt(s.avgKcal) : ''} | ${s.daysLogged ? s.avgProtein : ''} |`);
   }
   out.push('', '_Daily averages count only days with at least one meal logged._', '');
+  out.push(...README_FOOTER);
   return out.join('\n');
 }
+
+export const README_FOOTER = [
+  '## About this repo',
+  '',
+  '- Meals: `data/meals-YYYY.jsonl` (one meal per line). Settings: `config.json`. Claude reads `estimation-guide.md` before every estimate: edit it freely.',
+  '- Every change from the app is an issue labeled `meal`; the `process-meals` workflow applies it, commits, and closes the issue. Do not hand-edit `data/` or `config.json` while a run may be in progress.',
+  '- Code, setup and troubleshooting: the public `meal-tracker` repo.',
+  '',
+  '### Renewing the tokens (about once a year)',
+  '',
+  '- **Claude token** (estimates stop, issues get `claude-auth`): run `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo <you>/meal-data` and paste it.',
+  '- **Phone token** (app says GitHub rejected the token): regenerate the fine-grained token (only this repo; Contents read-only, Issues read and write; 1 year), then paste it in the app under Settings.',
+  '',
+];
 
 export { isoWeek };
