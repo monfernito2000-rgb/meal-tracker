@@ -1,0 +1,63 @@
+# Processes meal commands (issues labeled `meal`) into data/meals-YYYY.jsonl.
+# Code lives in the public meal-tracker repo; this repo holds only data.
+name: process-meals
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *" # nightly sweep (UTC): retries anything left open
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: process-meals
+  cancel-in-progress: false
+
+jobs:
+  process:
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'meal')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out meal data
+        uses: actions/checkout@v6
+
+      - name: Check out meal-tracker code
+        uses: actions/checkout@v6
+        with:
+          repository: __GITHUB_USER__/meal-tracker
+          path: tool
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+      - name: Plan
+        id: plan
+        run: node tool/processor/plan.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Install Claude Code
+        if: steps.plan.outputs.needs_claude == 'true'
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Estimate
+        if: steps.plan.outputs.needs_claude == 'true'
+        run: node tool/processor/estimate.mjs
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'haiku' }}
+
+      - name: Apply
+        if: steps.plan.outputs.has_work == 'true'
+        run: node tool/processor/apply.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

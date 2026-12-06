@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "timezone": "Europe/Paris",
+  "targets": {
+    "daily_kcal": null,
+    "daily_protein_g": null
+  },
+  "places": [
+    "Home",
+    "Restaurant",
+    "Other"
+  ],
+  "favorites": {
+    "pinned": [],
+    "hidden": []
+  }
+}
