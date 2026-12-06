@@ -1,0 +1,62 @@
+[
+  {
+    "number": 69,
+    "title": "Lunch · Home · gratin dauphinois, jambon, salade",
+    "body": "<!-- meal-command v1 -->\n```json\n{\n  \"v\": 1,\n  \"type\": \"log\",\n  \"id\": \"m_20261206_1248_q7tz\",\n  \"eaten_at\": \"2026-12-06T12:48:00+01:00\",\n  \"local_date\": \"2026-12-06\",\n  \"slot\": \"lunch\",\n  \"place\": \"Home\",\n  \"portion\": \"normal\",\n  \"description\": \"gratin dauphinois, jambon, salade\",\n  \"values\": null,\n  \"from_favorite\": null\n}\n```\n",
+    "state": "open",
+    "labels": [
+      {
+        "name": "meal"
+      }
+    ],
+    "created_at": "2026-12-06T11:50:00Z"
+  },
+  {
+    "number": 70,
+    "title": "Snack · Other · pain au chocolat",
+    "body": "<!-- meal-command v1 -->\n```json\n{\n  \"v\": 1,\n  \"type\": \"log\",\n  \"id\": \"m_20261206_1610_a2bc\",\n  \"eaten_at\": \"2026-12-06T16:10:00+01:00\",\n  \"local_date\": \"2026-12-06\",\n  \"slot\": \"snack\",\n  \"place\": \"Other\",\n  \"portion\": \"normal\",\n  \"description\": \"pain au chocolat\",\n  \"values\": {\n    \"kcal\": 280,\n    \"protein_g\": 5,\n    \"items\": [\n      {\n        \"name\": \"pain au chocolat\",\n        \"kcal\": 280,\n        \"protein_g\": 5\n      }\n    ]\n  },\n  \"from_favorite\": \"pain au chocolat\"\n}\n```\n",
+    "state": "open",
+    "labels": [
+      {
+        "name": "meal"
+      }
+    ],
+    "created_at": "2026-12-06T12:50:00Z"
+  },
+  {
+    "number": 71,
+    "title": "Edit · omelette 3 oeufs, pain, salade",
+    "body": "<!-- meal-command v1 -->\n```json\n{\n  \"v\": 1,\n  \"type\": \"update\",\n  \"id\": \"m_20261205_1912_d6zi\",\n  \"changes\": {\n    \"kcal\": 610\n  },\n  \"reestimate\": false\n}\n```\n",
+    "state": "open",
+    "labels": [
+      {
+        "name": "meal"
+      }
+    ],
+    "created_at": "2026-12-06T13:50:00Z"
+  },
+  {
+    "number": 72,
+    "title": "Delete · barre protéinée",
+    "body": "<!-- meal-command v1 -->\n```json\n{\n  \"v\": 1,\n  \"type\": \"delete\",\n  \"id\": \"m_20261205_2140_nxv3\"\n}\n```\n",
+    "state": "open",
+    "labels": [
+      {
+        "name": "meal"
+      }
+    ],
+    "created_at": "2026-12-06T14:50:00Z"
+  },
+  {
+    "number": 73,
+    "title": "pâtes carbonara",
+    "body": "typed by hand in the GitHub app",
+    "state": "open",
+    "labels": [
+      {
+        "name": "meal"
+      }
+    ],
+    "created_at": "2026-12-06T19:05:00Z"
+  }
+]

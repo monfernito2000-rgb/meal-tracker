@@ -1,0 +1,12 @@
+{
+  "name": "meal-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal meal and calorie tracker: PWA on GitHub Pages, GitHub Issues as a command queue, Claude Code for estimates.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "fixtures": "node tests/fixtures/generate.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

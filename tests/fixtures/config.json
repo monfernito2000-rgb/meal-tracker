@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "timezone": "Europe/Paris",
+  "targets": {
+    "daily_kcal": 2000,
+    "daily_protein_g": 90
+  },
+  "places": [
+    "Cafeteria",
+    "Bistro",
+    "Home",
+    "Restaurant",
+    "Other"
+  ],
+  "favorites": {
+    "pinned": [],
+    "hidden": []
+  }
+}
