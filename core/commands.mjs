@@ -26,8 +26,10 @@ export function newMealId(eatenAt, rand = Math.random) {
 
 // ---------------------------------------------------------------- builders
 
-export function logCommand({ id, eaten_at, local_date, slot, place, portion = 'normal', description, values = null, from_favorite = null }) {
-  return { v: 1, type: 'log', id, eaten_at, local_date, slot, place: place ?? null, portion, description, values, from_favorite };
+export function logCommand({ id, eaten_at, local_date, slot, place, portion = 'normal', description, values = null, from_favorite = null, known_items = null }) {
+  const cmd = { v: 1, type: 'log', id, eaten_at, local_date, slot, place: place ?? null, portion, description, values, from_favorite };
+  if (known_items && known_items.length) cmd.known_items = known_items;
+  return cmd;
 }
 
 export function updateCommand(id, changes, reestimate = false) {
@@ -95,6 +97,21 @@ function validateValues(v, errors) {
   }
 }
 
+function validateKnownItem(it, errors) {
+  if (!it || typeof it !== 'object') return errors.push('known_items entries must be objects');
+  if (!isStr(it.name)) errors.push('known_items[].name is required');
+  if (!(typeof it.qty === 'number' && it.qty > 0 && it.qty <= 100)) errors.push('known_items[].qty must be a number > 0');
+  if (!isNum(it.kcal) || it.kcal > 5000) errors.push('known_items[].kcal must be 0–5000');
+  if (!isNum(it.protein_g) || it.protein_g > 400) errors.push('known_items[].protein_g must be 0–400');
+}
+
+function validateSavedItem(it, errors) {
+  if (!it || typeof it !== 'object') return errors.push('items entries must be objects');
+  if (!isStr(it.name)) errors.push('items[].name is required');
+  if (!isNum(it.kcal) || it.kcal > 5000) errors.push('items[].kcal must be 0–5000');
+  if (!isNum(it.protein_g) || it.protein_g > 400) errors.push('items[].protein_g must be 0–400');
+}
+
 /** Returns a list of problems (empty when the command is valid). */
 export function validateCommand(cmd) {
   const errors = [];
@@ -113,6 +130,11 @@ export function validateCommand(cmd) {
       if (cmd.place != null && typeof cmd.place !== 'string') errors.push('place must be a string or null');
       if (!isStr(cmd.description) && !cmd.values) errors.push('description is required');
       validateValues(cmd.values, errors);
+      if (cmd.known_items != null) {
+        if (!Array.isArray(cmd.known_items)) errors.push('known_items must be a list');
+        else if (cmd.values) errors.push('known_items cannot be combined with values');
+        else for (const it of cmd.known_items) validateKnownItem(it, errors);
+      }
       if (cmd.from_favorite != null && typeof cmd.from_favorite !== 'string') errors.push('from_favorite must be a string or null');
       break;
     case 'update': {
@@ -146,7 +168,11 @@ export function validateCommand(cmd) {
         errors.push('changes must be an object');
         break;
       }
-      for (const k of Object.keys(c)) if (!['targets', 'places', 'favorites', 'timezone'].includes(k)) errors.push(`cannot change ${k}`);
+      for (const k of Object.keys(c)) if (!['targets', 'places', 'favorites', 'timezone', 'items'].includes(k)) errors.push(`cannot change ${k}`);
+      if ('items' in c) {
+        if (!Array.isArray(c.items)) errors.push('items must be a list');
+        else for (const it of c.items) validateSavedItem(it, errors);
+      }
       if ('targets' in c) {
         const t = c.targets;
         if (!t || typeof t !== 'object') errors.push('targets must be an object');

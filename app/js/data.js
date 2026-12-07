@@ -190,7 +190,7 @@ export function derive() {
       else pending += 1;
     }
   }
-  state.view = { entries: r.entries, config, pending, failed, authProblem, openIssues: issues, outbox: getOutbox().length };
+  state.view = { entries: r.entries, config: r.config, pending, failed, authProblem, openIssues: issues, outbox: getOutbox().length };
 }
 
 export function entryById(id) {

@@ -1,6 +1,6 @@
 import { h } from '../dom.js';
 import { weekSummary, weekDates, isoWeek, addDays, weekdayIndex, weekStart } from '../../../core/weeks.mjs';
-import { int, range, dayShort, dayLong, dateShort, time, SLOT_LABEL, paceLabel } from '../format.js';
+import { int, range, dayShort, dayLong, dateShort, time, SLOT_LABEL, paceLabel, mealText } from '../format.js';
 import { state, currentToday } from '../data.js';
 import { syncLine } from './common.js';
 
@@ -110,6 +110,6 @@ function entryRow(e, failure, onRetry) {
   }
   return h('a', { class: `entry${e.syncing ? ' syncing' : ''}`, href: `#/entry/${encodeURIComponent(e.id)}` },
     h('div', { class: 'when' }, h('b', null, time(e.eaten_at)), SLOT_LABEL[e.slot] || ''),
-    h('div', { class: 'what' }, h('div', { class: 'desc' }, e.description || e.library_name), h('div', { class: 'place' }, e.place || ' ')),
+    h('div', { class: 'what' }, h('div', { class: 'desc' }, mealText(e) || e.library_name), h('div', { class: 'place' }, e.place || ' ')),
     nums);
 }

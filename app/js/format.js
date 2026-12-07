@@ -45,3 +45,9 @@ export function paceLabel(p, unit) {
   if (Math.abs(d) < (unit === 'kcal' ? 50 : 3)) return { text: 'On pace', cls: 'under' };
   return { text: `${int(Math.abs(d))} ${unit} ${d < 0 ? 'under' : 'over'} pace`, cls: d < 0 ? 'under' : 'over' };
 }
+
+/** Description including known items of an itemized meal. */
+export function mealText(e) {
+  const known = (e.known_items || []).map((i) => (i.qty === 1 ? i.name : `${i.qty} × ${i.name}`));
+  return [e.description, ...known].filter(Boolean).join(' + ');
+}

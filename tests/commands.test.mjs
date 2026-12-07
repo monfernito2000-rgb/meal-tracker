@@ -86,3 +86,13 @@ test('extractBlock tolerates text around the block and a missing language tag', 
   assert.equal(extractBlock('hi'), null);
   assert.equal(extractBlock(`note\n${MARKER}\n\`\`\`\n{"a":1}\n\`\`\`\nbye`), '{"a":1}');
 });
+
+test('itemized logs and saved items validate', () => {
+  const ok = { ...log, known_items: [{ name: 'Roncola', qty: 3, kcal: 540, protein_g: 0 }] };
+  assert.deepEqual(validateCommand(ok), []);
+  assert.deepEqual(logCommand({ ...log, known_items: [] }).known_items, undefined);
+  assert.match(validateCommand({ ...log, known_items: [{ name: 'x', qty: 0, kcal: 1, protein_g: 0 }] })[0], /qty/);
+  assert.match(validateCommand({ ...ok, values: { kcal: 1, protein_g: 1 } })[0], /cannot be combined/);
+  assert.deepEqual(validateCommand(configCommand({ items: [{ name: 'Roncola', kcal: 180, protein_g: 0 }] })), []);
+  assert.match(validateCommand(configCommand({ items: [{ name: '', kcal: 1, protein_g: 0 }] }))[0], /name/);
+});

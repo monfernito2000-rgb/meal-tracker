@@ -63,6 +63,8 @@ export function settingsView({ extra } = {}) {
       h('p', { class: 'note', style: { marginTop: 0 } }, 'Optional. Weekly target = 7 × daily. Leave empty for no target.'),
       extra?.config ? extra.config() : null),
 
+    extra?.items ? extra.items() : null,
+
     h('section', { class: 'card' },
       h('h2', null, 'Your data'),
       h('div', { class: 'btn-row' },

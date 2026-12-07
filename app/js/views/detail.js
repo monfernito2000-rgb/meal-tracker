@@ -1,5 +1,5 @@
 import { h } from '../dom.js';
-import { int, time, dateShort, dayLong, SLOT_LABEL } from '../format.js';
+import { int, time, dateShort, dayLong, SLOT_LABEL, mealText } from '../format.js';
 import { weekdayIndex } from '../../../core/weeks.mjs';
 import { state, entryById } from '../data.js';
 
@@ -22,7 +22,7 @@ export function detailView(id, { actions } = {}) {
         h('span', { class: 'tag' }, SLOT_LABEL[e.slot] || e.slot),
         e.place ? h('span', { class: 'tag' }, e.place) : null,
         e.portion && e.portion !== 'normal' ? h('span', { class: 'tag' }, e.portion) : null),
-      h('div', { class: 'desc' }, e.description),
+      h('div', { class: 'desc' }, mealText(e)),
       placeholder
         ? h('div', { class: failure ? 'err' : 'muted' }, failure || 'Estimating… this usually takes a minute or two.')
         : h('div', { class: 'totals', style: { display: 'flex', gap: '24px', alignItems: 'baseline', marginTop: '8px' } },

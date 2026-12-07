@@ -6,7 +6,7 @@ import { validateEstimate } from './validate.mjs';
 
 export const ENTRY_KEYS = [
   'id', 'eaten_at', 'local_date', 'slot', 'place', 'portion', 'description',
-  'kcal', 'protein_g', 'items', 'confidence', 'assumptions', 'library_name',
+  'kcal', 'protein_g', 'items', 'known_items', 'confidence', 'assumptions', 'library_name',
   'source', 'model', 'original_estimate', 'issue', 'created_at', 'updated_at',
 ];
 
@@ -16,6 +16,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   targets: { daily_kcal: null, daily_protein_g: null },
   places: ['Home', 'Restaurant', 'Other'],
   favorites: { pinned: [], hidden: [] },
+  items: [],
 });
 
 /**
@@ -230,6 +231,7 @@ function newEntry(cmd, issue, now) {
     kcal: null,
     protein_g: null,
     items: [],
+    known_items: (cmd.known_items || []).map(cleanKnown),
     confidence: null,
     assumptions: '',
     library_name: '',
@@ -243,15 +245,31 @@ function newEntry(cmd, issue, now) {
 }
 
 function fillFromEstimate(e, est, model) {
-  e.kcal = est.kcal;
-  e.protein_g = est.protein_g;
-  e.items = est.items;
+  const known = e.known_items || [];
+  const k = known.reduce((s, i) => s + i.kcal, 0);
+  const p = known.reduce((s, i) => s + i.protein_g, 0);
+  e.kcal = roundK(est.kcal + k);
+  e.protein_g = Math.round(est.protein_g + p);
+  e.items = [...known.map(knownAsItem), ...est.items];
   e.confidence = est.confidence;
   e.assumptions = est.assumptions;
   e.library_name = est.library_name || defaultLibraryName(e);
+  const suffix = ` + ${known.map(knownLabel).join(', ')}`;
+  if (known.length && !e.library_name.endsWith(suffix)) e.library_name += suffix;
   e.source = 'claude';
   e.model = model || null;
   delete e.pending;
+}
+
+/** Known item line: kcal/protein are totals for the quantity. */
+function cleanKnown(it) {
+  return { name: String(it.name).trim(), qty: it.qty, kcal: Math.round(it.kcal), protein_g: Math.round(it.protein_g * 10) / 10 };
+}
+export function knownLabel(it) {
+  return it.qty === 1 ? it.name : `${it.qty} × ${it.name}`;
+}
+function knownAsItem(it) {
+  return { name: knownLabel(it), kcal: roundK(it.kcal), protein_g: Math.round(it.protein_g) };
 }
 
 function requestOf(e) {
@@ -278,6 +296,7 @@ export function normalizeConfig(c) {
     targets: { ...base.targets, ...(c.targets || {}) },
     favorites: { ...base.favorites, ...(c.favorites || {}) },
     places: Array.isArray(c.places) ? [...c.places] : base.places,
+    items: Array.isArray(c.items) ? c.items.map((i) => ({ ...i })) : [],
   };
 }
 
@@ -287,6 +306,17 @@ export function applyConfigChanges(cfg, changes = {}) {
   if (changes.places) out.places = [...new Set(changes.places.map((p) => p.trim()).filter(Boolean))];
   if (changes.favorites) out.favorites = { ...out.favorites, ...changes.favorites };
   if (changes.timezone) out.timezone = changes.timezone;
+  if (changes.items) {
+    const seen = new Set();
+    out.items = [];
+    for (const it of changes.items) {
+      const name = it.name.replace(/\s+/g, ' ').trim();
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) continue;
+      seen.add(key);
+      out.items.push({ name, kcal: Math.round(it.kcal), protein_g: Math.round(it.protein_g * 10) / 10 });
+    }
+  }
   return out;
 }
 
@@ -301,6 +331,7 @@ export function canonicalEntry(e) {
   const out = {};
   for (const k of ENTRY_KEYS) out[k] = e[k] === undefined ? null : e[k];
   if (!Array.isArray(out.items)) out.items = [];
+  if (!Array.isArray(out.known_items)) out.known_items = [];
   if (out.assumptions == null) out.assumptions = '';
   if (out.library_name == null) out.library_name = '';
   return out;

@@ -19,6 +19,18 @@ export function splitPlacePrefix(text, places) {
   return hit ? { place: hit, text: m[2].trim() } : { place: null, text };
 }
 
+/** Names with known values: saved items first, then favorites. Values are per unit. */
+export function knownLookup(items, favs) {
+  const map = new Map();
+  const add = (name, kcal, protein_g) => {
+    const key = fold(name);
+    if (key && !map.has(key)) map.set(key, { name, kcal, protein_g });
+  };
+  for (const i of items) add(i.name, i.kcal, i.protein_g);
+  for (const f of favs) add(f.name, f.kcal, f.protein_g);
+  return { names: [...map.values()].map((v) => v.name), find: (name) => map.get(fold(name || '')) || null };
+}
+
 function chips(options, labels, selected, onPick, name) {
   return h('div', { class: 'chips', role: 'radiogroup', 'aria-label': name },
     options.map((o) => h('button', {
@@ -40,7 +52,11 @@ export function logView({ done }) {
     time: now.eaten_at.slice(11, 16),
     timeTouched: false,
     numbers: false,
+    mode: 'text', // 'text' | 'list'
+    rows: [{ name: '', qty: 1 }, { name: '', qty: 1 }],
   };
+  const favs = deriveFavorites(state.view.entries, cfg, currentToday(), { limit: 30 });
+  const known = knownLookup(cfg.items || [], favs);
 
   const text = h('textarea', { class: 'input big-input', rows: 2, placeholder: 'e.g. poulet basquaise, riz, yaourt', 'aria-label': 'What did you eat?', autocapitalize: 'sentences' });
   const kcal = h('input', { class: 'input', type: 'number', inputmode: 'numeric', min: 0, max: 5000, placeholder: 'kcal' });
@@ -49,16 +65,72 @@ export function logView({ done }) {
   const timeIn = h('input', { class: 'input', type: 'time', value: st.time });
   const err = h('p', { class: 'note err', role: 'alert' });
 
+  const listBox = h('div', { class: 'item-list', hidden: true });
+  const datalist = h('datalist', { id: 'known-items' }, known.names.map((n) => h('option', { value: n })));
+  const modeBox = h('div');
+
+  function drawMode() {
+    modeBox.replaceChildren(h('div', { class: 'seg', role: 'tablist' },
+      h('button', { type: 'button', role: 'tab', class: st.mode === 'text' ? 'on' : '', 'aria-selected': String(st.mode === 'text'), onclick: () => setMode('text') }, 'Describe'),
+      h('button', { type: 'button', role: 'tab', class: st.mode === 'list' ? 'on' : '', 'aria-selected': String(st.mode === 'list'), onclick: () => setMode('list') }, 'Item list')));
+    text.hidden = st.mode !== 'text';
+    listBox.hidden = st.mode !== 'list';
+    numbersToggle.hidden = st.mode !== 'text';
+    favBox.hidden = st.mode !== 'text';
+    if (st.mode !== 'text') numbersBox.hidden = true;
+    else numbersBox.hidden = !st.numbers;
+  }
+  function setMode(m) {
+    st.mode = m;
+    if (m === 'list' && text.value.trim() && st.rows.every((r) => !r.name)) {
+      // carry over what was typed: one row per comma-separated part
+      const parts = splitPlacePrefix(text.value, cfg.places).text.split(',').map((x) => x.trim()).filter(Boolean);
+      st.rows = parts.map((name) => ({ name, qty: 1 }));
+      st.rows.push({ name: '', qty: 1 });
+    }
+    drawMode();
+    drawRows();
+    if (m === 'list') listBox.querySelector('input')?.focus();
+  }
+  function drawRows() {
+    const totals = { k: 0, p: 0, unknown: 0 };
+    const rows = st.rows.map((row, i) => {
+      const hit = row.name.trim() ? known.find(row.name) : null;
+      if (row.name.trim()) {
+        if (hit) { totals.k += hit.kcal * row.qty; totals.p += hit.protein_g * row.qty; } else totals.unknown += 1;
+      }
+      const hint = !row.name.trim() ? '' : hit ? `${int(hit.kcal * row.qty)} kcal · ${Math.round(hit.protein_g * row.qty)} g` : 'Claude estimates';
+      const nameIn = h('input', { class: 'input', value: row.name, list: 'known-items', placeholder: i === 0 ? 'e.g. Coca-Cola 50 cl' : 'item', autocapitalize: 'sentences', 'aria-label': `Item ${i + 1}` });
+      const qtyIn = h('input', { class: 'input qty', type: 'number', inputmode: 'decimal', min: 0.25, max: 100, step: 0.5, value: row.qty, 'aria-label': `Quantity of item ${i + 1}` });
+      nameIn.addEventListener('change', () => { row.name = nameIn.value; if (i === st.rows.length - 1 && row.name.trim()) st.rows.push({ name: '', qty: 1 }); drawRows(); });
+      nameIn.addEventListener('input', () => { row.name = nameIn.value; });
+      qtyIn.addEventListener('change', () => { const q = Number(qtyIn.value); row.qty = q > 0 ? q : 1; drawRows(); });
+      return h('div', { class: 'item-row' },
+        h('div', { class: 'item-main' }, qtyIn, h('span', { class: 'times' }, '×'), nameIn,
+          h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove item ${i + 1}`, onclick: () => { st.rows.splice(i, 1); if (!st.rows.length) st.rows.push({ name: '', qty: 1 }); drawRows(); } }, '✕')),
+        hint ? h('div', { class: `item-hint${hit ? ' known' : ''}` }, hint) : null);
+    });
+    listBox.replaceChildren(
+      ...rows,
+      h('button', { type: 'button', class: 'chip-btn', onclick: () => { st.rows.push({ name: '', qty: 1 }); drawRows(); listBox.querySelectorAll('.item-row input:not(.qty)')[st.rows.length - 1]?.focus(); } }, '+ Add item'),
+      h('p', { class: 'note' }, totals.k || totals.unknown
+        ? `Known: ${int(totals.k)} kcal · ${Math.round(totals.p)} g${totals.unknown ? ` · ${totals.unknown} item(s) for Claude to estimate` : ''}`
+        : 'Saved items and favorites fill in their numbers; anything else is estimated by Claude.'));
+  }
+
   const slotBox = h('div');
   const placeBox = h('div');
   const portionBox = h('div');
   const numbersBox = h('div', { class: 'numbers', hidden: true }, h('div', { class: 'two' }, kcal, prot));
+  const numbersToggle = h('label', { class: 'toggle' },
+    h('input', { type: 'checkbox', onchange: (e) => { st.numbers = e.target.checked; draw(); if (st.numbers) kcal.focus(); } }),
+    h('span', null, 'I know the numbers'));
 
   const draw = () => {
     slotBox.replaceChildren(chips(SLOTS, SLOT_LABEL, st.slot, (v) => { st.slot = v; st.slotTouched = true; draw(); }, 'Meal'));
     placeBox.replaceChildren(chips(cfg.places, null, st.place, (v) => { st.place = v; draw(); }, 'Place'));
     portionBox.replaceChildren(chips(PORTIONS, PORTION_LABEL, st.portion, (v) => { st.portion = v; draw(); }, 'Portion'));
-    numbersBox.hidden = !st.numbers;
+    numbersBox.hidden = st.mode !== 'text' || !st.numbers;
   };
   const onWhen = () => {
     st.date = dateIn.value || st.date;
@@ -85,7 +157,37 @@ export function logView({ done }) {
     return fromWallClock(st.date, st.time, tz);
   }
 
+  function saveList() {
+    const w = when();
+    const rows = st.rows.filter((r) => r.name.trim());
+    if (!rows.length) {
+      err.textContent = 'Add at least one item.';
+      return;
+    }
+    const label = (r) => (r.qty === 1 ? r.name.trim() : `${r.qty} × ${r.name.trim()}`);
+    const knownItems = [];
+    const unknown = [];
+    for (const r of rows) {
+      const hit = known.find(r.name);
+      if (hit) knownItems.push({ name: hit.name, qty: r.qty, kcal: Math.round(hit.kcal * r.qty), protein_g: Math.round(hit.protein_g * r.qty * 10) / 10 });
+      else unknown.push(label(r));
+    }
+    const base = { id: newMealId(w.eaten_at), eaten_at: w.eaten_at, local_date: w.local_date, slot: st.slot, place: st.place, portion: st.portion };
+    if (!unknown.length) {
+      const items = knownItems.map((k) => ({ name: k.qty === 1 ? k.name : `${k.qty} × ${k.name}`, kcal: k.kcal, protein_g: Math.round(k.protein_g) }));
+      enqueue(logCommand({
+        ...base,
+        description: items.map((i) => i.name).join(', '),
+        values: { kcal: knownItems.reduce((s, k) => s + k.kcal, 0), protein_g: Math.round(knownItems.reduce((s, k) => s + k.protein_g, 0)), items },
+      }));
+    } else {
+      enqueue(logCommand({ ...base, description: unknown.join(', '), known_items: knownItems }));
+    }
+    done();
+  }
+
   function save() {
+    if (st.mode === 'list') return saveList();
     const w = when();
     const split = splitPlacePrefix(text.value, cfg.places);
     const description = split.text.replace(/\s+/g, ' ').trim();
@@ -134,8 +236,14 @@ export function logView({ done }) {
     done();
   }
 
-  const favs = deriveFavorites(state.view.entries, cfg, currentToday(), { limit: 8 });
+  const favBox = favs.length ? h('div', { class: 'favs' },
+        h('div', { class: 'small muted' }, 'Favorites: one tap logs it now'),
+        h('div', { class: 'fav-row' }, favs.slice(0, 8).map((f) => h('button', { type: 'button', class: 'fav', onclick: () => logFavorite(f) },
+          h('span', { class: 'fav-name' }, f.name),
+          h('span', { class: 'fav-num num' }, `${int(f.kcal)} kcal · ${f.protein_g} g`))))) : h('div');
   draw();
+  drawMode();
+  drawRows();
   setTimeout(() => text.focus(), 50);
 
   return [
@@ -143,20 +251,17 @@ export function logView({ done }) {
       h('h1', null, 'Log a meal'),
       h('button', { class: 'icon-btn', onclick: done, 'aria-label': 'Close' }, '✕')),
     h('section', { class: 'card' },
+      modeBox,
       text,
-      favs.length ? h('div', { class: 'favs' },
-        h('div', { class: 'small muted' }, 'Favorites: one tap logs it now'),
-        h('div', { class: 'fav-row' }, favs.map((f) => h('button', { type: 'button', class: 'fav', onclick: () => logFavorite(f) },
-          h('span', { class: 'fav-name' }, f.name),
-          h('span', { class: 'fav-num num' }, `${int(f.kcal)} kcal · ${f.protein_g} g`))))) : null),
+      listBox,
+      datalist,
+      favBox),
     h('section', { class: 'card' },
       h('div', { class: 'label' }, 'Meal'), slotBox,
       h('div', { class: 'label' }, 'Place'), placeBox,
       h('div', { class: 'label' }, 'Portion'), portionBox,
       h('div', { class: 'label' }, 'When'), h('div', { class: 'two' }, dateIn, timeIn),
-      h('label', { class: 'toggle' },
-        h('input', { type: 'checkbox', onchange: (e) => { st.numbers = e.target.checked; draw(); if (st.numbers) kcal.focus(); } }),
-        h('span', null, 'I know the numbers')),
+      numbersToggle,
       numbersBox),
     err,
     h('button', { class: 'fab', onclick: save }, 'Save'),

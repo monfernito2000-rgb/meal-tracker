@@ -3,6 +3,7 @@ import { state, init, refresh, subscribe, hasPending, pollIssues } from './data.
 import { flush, enqueue } from './outbox.js';
 import { logView } from './views/log.js';
 import { editView, detailActions, configEditor } from './views/edit.js';
+import { savedItemsCard } from './views/items.js';
 import { retryCommand } from '../../core/commands.mjs';
 import { requestPersistence, getSettings, saveSettings, DEMO_REPO } from './store.js';
 import { weekView } from './views/week.js';
@@ -22,6 +23,7 @@ function route() {
 function render(fromData) {
   const r = route();
   if (fromData && (r.name === 'log' || r.name === 'edit')) return; // don't wipe a form the user is filling in
+  if (fromData && view.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
   let content;
   let tab = r.name;
   switch (r.name) {
@@ -29,7 +31,7 @@ function render(fromData) {
       content = historyView();
       break;
     case 'settings':
-      content = settingsView({ extra: { config: configEditor } });
+      content = settingsView({ extra: { config: configEditor, items: savedItemsCard } });
       break;
     case 'entry':
       content = detailView(r.arg, { actions: detailActions });

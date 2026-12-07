@@ -193,3 +193,27 @@ test('JSONL: sorted by eaten_at (real instant), canonical keys, bad lines report
   assert.deepEqual(Object.keys(splitByYear([a, { ...a, id: 'c', local_date: '2027-01-01', eaten_at: '2027-01-01T00:10:00+01:00' }])), ['2026', '2027']);
   assert.equal(toJsonl([]), '');
 });
+
+test('itemized meal: known items added to the Claude estimate of the rest', () => {
+  const coke = { name: 'Coca-Cola 50 cl', qty: 2, kcal: 420, protein_g: 0 };
+  const cmd = meal('m_it', { description: 'pâtes carbonara', known_items: [coke] });
+  assert.deepEqual(estimateRequests([], cfg, [{ issue: 1, command: cmd }]).map((r) => r.description), ['pâtes carbonara']);
+  const r = run([], [cmd], { m_it: est(830, 33) });
+  const e = r.entries[0];
+  assert.equal(e.kcal, 1250);
+  assert.equal(e.protein_g, 33);
+  assert.equal(e.items[0].name, '2 × Coca-Cola 50 cl');
+  assert.equal(e.items.length, 4);
+  assert.deepEqual(e.known_items, [coke]);
+  assert.equal(e.library_name, 'Magnan · steak haché, frites, salade + 2 × Coca-Cola 50 cl');
+  // re-estimating the unknown part keeps the known items
+  const r2 = run(r.entries, [updateCommand('m_it', { description: 'pâtes bolognaise' }, true)], { m_it: est(730, 30) });
+  assert.equal(r2.entries[0].kcal, 1150);
+  assert.equal(r2.entries[0].items.length, 4);
+  assert.equal(r2.entries[0].library_name.match(/\+ 2 × Coca/g).length, 1);
+});
+
+test('config: saved items are cleaned and deduplicated', () => {
+  const r = run([], [configCommand({ items: [{ name: ' Roncola ', kcal: 180.4, protein_g: 0 }, { name: 'roncola', kcal: 1, protein_g: 0 }, { name: 'Coca-Cola 50 cl', kcal: 210, protein_g: 0 }] })]);
+  assert.deepEqual(r.config.items, [{ name: 'Roncola', kcal: 180, protein_g: 0 }, { name: 'Coca-Cola 50 cl', kcal: 210, protein_g: 0 }]);
+});

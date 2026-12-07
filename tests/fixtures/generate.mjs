@@ -122,7 +122,7 @@ manual.assumptions = '';
 
 writeFileSync(join(dir, 'meals-2026.jsonl'), toJsonl(entries));
 
-const config = { ...structuredClone(DEFAULT_CONFIG), places: ['Cafeteria', 'Bistro', 'Home', 'Restaurant', 'Other'], targets: { daily_kcal: 2000, daily_protein_g: 90 } };
+const config = { ...structuredClone(DEFAULT_CONFIG), places: ['Cafeteria', 'Bistro', 'Home', 'Restaurant', 'Other'], targets: { daily_kcal: 2000, daily_protein_g: 90 }, items: [{ name: 'Coca-Cola 33 cl', kcal: 140, protein_g: 0 }, { name: 'Bière pression 25 cl', kcal: 100, protein_g: 1 }] };
 writeFileSync(join(dir, 'config.json'), JSON.stringify(config, null, 2) + '\n');
 
 // Open issues: what the app sees while commands wait for the next run.

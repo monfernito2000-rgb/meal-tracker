@@ -15,5 +15,17 @@
   "favorites": {
     "pinned": [],
     "hidden": []
-  }
+  },
+  "items": [
+    {
+      "name": "Coca-Cola 33 cl",
+      "kcal": 140,
+      "protein_g": 0
+    },
+    {
+      "name": "Bière pression 25 cl",
+      "kcal": 100,
+      "protein_g": 1
+    }
+  ]
 }
