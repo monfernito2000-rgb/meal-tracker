@@ -3,7 +3,7 @@ import { state, init, refresh, subscribe, hasPending, pollIssues } from './data.
 import { flush, enqueue } from './outbox.js';
 import { logView } from './views/log.js';
 import { editView, detailActions, configEditor } from './views/edit.js';
-import { savedItemsCard } from './views/items.js';
+import { savedItemsView, savedItemsLink } from './views/items.js';
 import { retryCommand } from '../../core/commands.mjs';
 import { requestPersistence, getSettings, saveSettings, DEMO_REPO } from './store.js';
 import { weekView } from './views/week.js';
@@ -31,7 +31,11 @@ function render(fromData) {
       content = historyView();
       break;
     case 'settings':
-      content = settingsView({ extra: { config: configEditor, items: savedItemsCard } });
+      content = settingsView({ extra: { config: configEditor, items: savedItemsLink } });
+      break;
+    case 'items':
+      content = savedItemsView();
+      tab = 'settings';
       break;
     case 'entry':
       content = detailView(r.arg, { actions: detailActions });

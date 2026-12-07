@@ -7,9 +7,9 @@ import { int } from '../format.js';
 /** Settings card: typical items with known values per unit (a bottle of Coke, a Roncola…). */
 export function savedItemsCard() {
   const items = state.view.config.items || [];
-  const name = h('input', { class: 'input', placeholder: 'e.g. Coca-Cola 50 cl', autocapitalize: 'sentences', 'aria-label': 'Item name' });
-  const kcal = h('input', { class: 'input', type: 'number', inputmode: 'decimal', min: 0, max: 5000, placeholder: 'kcal', 'aria-label': 'kcal per unit' });
-  const prot = h('input', { class: 'input', type: 'number', inputmode: 'decimal', min: 0, max: 400, placeholder: 'protein (g)', 'aria-label': 'protein per unit' });
+  const name = h('input', { class: 'input', type: 'text', name: 'saved-item-name', autocomplete: 'off', autocorrect: 'off', 'data-lpignore': 'true', 'data-1p-ignore': 'true', placeholder: 'e.g. Coca-Cola 50 cl', autocapitalize: 'sentences', 'aria-label': 'Item name' });
+  const kcal = h('input', { class: 'input', type: 'number', autocomplete: 'off', name: 'saved-item-kcal', inputmode: 'decimal', min: 0, max: 5000, placeholder: 'kcal', 'aria-label': 'kcal per unit' });
+  const prot = h('input', { class: 'input', type: 'number', autocomplete: 'off', name: 'saved-item-protein', inputmode: 'decimal', min: 0, max: 400, placeholder: 'protein (g)', 'aria-label': 'protein per unit' });
   const err = h('p', { class: 'note err', role: 'alert' });
   const form = h('div', { class: 'item-form', hidden: true },
     h('label', { class: 'field' }, h('span', null, 'Name (one unit: a bottle, a can, a glass…)'), name),
@@ -39,8 +39,8 @@ export function savedItemsCard() {
   }
 
   return h('section', { class: 'card' },
-    h('h2', null, 'Saved items'),
-    h('p', { class: 'note', style: { marginTop: 0 } }, 'Drinks and other things whose numbers you know. Use them in "Item list" when you log a meal: no estimate needed.'),
+    h('p', { class: 'note', style: { marginTop: 0 } }, 'Drinks and other things whose numbers you know. Pick them from the dropdown in "Item list" when you log a meal: no estimate needed.'),
+    items.length ? null : h('p', { class: 'muted' }, 'No saved items yet.'),
     items.length
       ? h('div', { style: { margin: '10px 0' } }, [...items].sort((a, b) => a.name.localeCompare(b.name)).map((it) => h('div', { class: 'kv' },
         h('span', null, it.name),
@@ -50,4 +50,22 @@ export function savedItemsCard() {
       : null,
     addBtn,
     form);
+}
+
+/** Own screen: #/items */
+export function savedItemsView() {
+  return [
+    h('header', { class: 'top' },
+      h('a', { class: 'icon-btn', href: '#/settings', 'aria-label': 'Back to settings' }, '‹'),
+      h('h1', { style: { flex: 1 } }, 'Saved items')),
+    savedItemsCard(),
+  ];
+}
+
+/** Settings entry point. */
+export function savedItemsLink() {
+  const n = (state.view.config.items || []).length;
+  return h('a', { class: 'card link-card', href: '#/items' },
+    h('div', null, h('div', { class: 'link-title' }, 'Saved items'), h('div', { class: 'small muted' }, n ? `${n} item${n === 1 ? '' : 's'} with known numbers` : 'Drinks and things whose numbers you know')),
+    h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'));
 }

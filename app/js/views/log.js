@@ -28,7 +28,14 @@ export function knownLookup(items, favs) {
   };
   for (const i of items) add(i.name, i.kcal, i.protein_g);
   for (const f of favs) add(f.name, f.kcal, f.protein_g);
-  return { names: [...map.values()].map((v) => v.name), find: (name) => map.get(fold(name || '')) || null };
+  const savedKeys = new Set(items.map((i) => fold(i.name)));
+  const all = [...map.values()];
+  return {
+    names: all.map((v) => v.name),
+    saved: all.filter((v) => savedKeys.has(fold(v.name))).sort((a, b) => a.name.localeCompare(b.name)),
+    favorites: all.filter((v) => !savedKeys.has(fold(v.name))),
+    find: (name) => map.get(fold(name || '')) || null,
+  };
 }
 
 function chips(options, labels, selected, onPick, name) {
@@ -53,7 +60,7 @@ export function logView({ done }) {
     timeTouched: false,
     numbers: false,
     mode: 'text', // 'text' | 'list'
-    rows: [{ name: '', qty: 1 }, { name: '', qty: 1 }],
+    rows: [{ name: '', qty: 1, other: false }],
   };
   const favs = deriveFavorites(state.view.entries, cfg, currentToday(), { limit: 30 });
   const known = knownLookup(cfg.items || [], favs);
@@ -66,7 +73,6 @@ export function logView({ done }) {
   const err = h('p', { class: 'note err', role: 'alert' });
 
   const listBox = h('div', { class: 'item-list', hidden: true });
-  const datalist = h('datalist', { id: 'known-items' }, known.names.map((n) => h('option', { value: n })));
   const modeBox = h('div');
 
   function drawMode() {
@@ -85,38 +91,60 @@ export function logView({ done }) {
     if (m === 'list' && text.value.trim() && st.rows.every((r) => !r.name)) {
       // carry over what was typed: one row per comma-separated part
       const parts = splitPlacePrefix(text.value, cfg.places).text.split(',').map((x) => x.trim()).filter(Boolean);
-      st.rows = parts.map((name) => ({ name, qty: 1 }));
-      st.rows.push({ name: '', qty: 1 });
+      st.rows = parts.map((name) => ({ name, qty: 1, other: !known.find(name) }));
     }
     drawMode();
     drawRows();
-    if (m === 'list') listBox.querySelector('input')?.focus();
+    if (m === 'list') listBox.querySelector('select')?.focus();
   }
   function drawRows() {
     const totals = { k: 0, p: 0, unknown: 0 };
+    const OTHER = '__other__';
     const rows = st.rows.map((row, i) => {
-      const hit = row.name.trim() ? known.find(row.name) : null;
+      const hit = row.name.trim() && !row.other ? known.find(row.name) : null;
       if (row.name.trim()) {
         if (hit) { totals.k += hit.kcal * row.qty; totals.p += hit.protein_g * row.qty; } else totals.unknown += 1;
       }
       const hint = !row.name.trim() ? '' : hit ? `${int(hit.kcal * row.qty)} kcal · ${Math.round(hit.protein_g * row.qty)} g` : 'Claude estimates';
-      const nameIn = h('input', { class: 'input', value: row.name, list: 'known-items', placeholder: i === 0 ? 'e.g. Coca-Cola 50 cl' : 'item', autocapitalize: 'sentences', 'aria-label': `Item ${i + 1}` });
-      const qtyIn = h('input', { class: 'input qty', type: 'number', inputmode: 'decimal', min: 0.25, max: 100, step: 0.5, value: row.qty, 'aria-label': `Quantity of item ${i + 1}` });
-      nameIn.addEventListener('change', () => { row.name = nameIn.value; if (i === st.rows.length - 1 && row.name.trim()) st.rows.push({ name: '', qty: 1 }); drawRows(); });
-      nameIn.addEventListener('input', () => { row.name = nameIn.value; });
+      const opt = (v) => h('option', { value: v.name, selected: !row.other && hit && hit.name === v.name ? 'selected' : null }, `${v.name} (${int(v.kcal)} kcal)`);
+      const pick = h('select', { class: 'input', 'aria-label': `Item ${i + 1}` },
+        h('option', { value: '', selected: !row.other && !hit ? 'selected' : null }, 'Choose an item…'),
+        known.saved.length ? h('optgroup', { label: 'Saved items' }, known.saved.map(opt)) : null,
+        known.favorites.length ? h('optgroup', { label: 'Favorites' }, known.favorites.map(opt)) : null,
+        h('option', { value: OTHER, selected: row.other ? 'selected' : null }, 'Other (type it)…'));
+      pick.addEventListener('change', () => {
+        if (pick.value === OTHER) {
+          row.other = true;
+          row.name = '';
+        } else {
+          row.other = false;
+          row.name = pick.value;
+        }
+        drawRows();
+        if (row.other) listBox.querySelectorAll('.item-row')[i]?.querySelector('input.other')?.focus();
+      });
+      const qtyIn = h('input', { class: 'input qty', type: 'number', inputmode: 'decimal', min: 0.25, max: 100, step: 0.5, value: row.qty, autocomplete: 'off', 'aria-label': `Quantity of item ${i + 1}` });
       qtyIn.addEventListener('change', () => { const q = Number(qtyIn.value); row.qty = q > 0 ? q : 1; drawRows(); });
+      let other = null;
+      if (row.other) {
+        other = h('input', { class: 'input other', type: 'text', value: row.name, placeholder: 'e.g. pâtes carbonara', autocomplete: 'off', autocorrect: 'off', name: `meal-part-${i}`, 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'aria-label': `Item ${i + 1} description` });
+        other.addEventListener('input', () => { row.name = other.value; });
+        other.addEventListener('change', () => { row.name = other.value; drawRows(); });
+      }
       return h('div', { class: 'item-row' },
-        h('div', { class: 'item-main' }, qtyIn, h('span', { class: 'times' }, '×'), nameIn,
-          h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove item ${i + 1}`, onclick: () => { st.rows.splice(i, 1); if (!st.rows.length) st.rows.push({ name: '', qty: 1 }); drawRows(); } }, '✕')),
+        h('div', { class: 'item-main' }, qtyIn, h('span', { class: 'times' }, '×'), pick,
+          h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove item ${i + 1}`, onclick: () => { st.rows.splice(i, 1); if (!st.rows.length) st.rows.push({ name: '', qty: 1, other: false }); drawRows(); } }, '✕')),
+        other ? h('div', { class: 'item-other' }, other) : null,
         hint ? h('div', { class: `item-hint${hit ? ' known' : ''}` }, hint) : null);
     });
     listBox.replaceChildren(
       ...rows,
-      h('button', { type: 'button', class: 'chip-btn', onclick: () => { st.rows.push({ name: '', qty: 1 }); drawRows(); listBox.querySelectorAll('.item-row input:not(.qty)')[st.rows.length - 1]?.focus(); } }, '+ Add item'),
+      h('button', { type: 'button', class: 'chip-btn', onclick: () => { st.rows.push({ name: '', qty: 1, other: false }); drawRows(); } }, '+ Add item'),
       h('p', { class: 'note' }, totals.k || totals.unknown
         ? `Known: ${int(totals.k)} kcal · ${Math.round(totals.p)} g${totals.unknown ? ` · ${totals.unknown} item(s) for Claude to estimate` : ''}`
-        : 'Saved items and favorites fill in their numbers; anything else is estimated by Claude.'));
+        : 'Pick saved items or favorites (numbers known), or "Other" to type something Claude will estimate.'));
   }
+
 
   const slotBox = h('div');
   const placeBox = h('div');
@@ -168,7 +196,7 @@ export function logView({ done }) {
     const knownItems = [];
     const unknown = [];
     for (const r of rows) {
-      const hit = known.find(r.name);
+      const hit = r.other ? null : known.find(r.name);
       if (hit) knownItems.push({ name: hit.name, qty: r.qty, kcal: Math.round(hit.kcal * r.qty), protein_g: Math.round(hit.protein_g * r.qty * 10) / 10 });
       else unknown.push(label(r));
     }
@@ -254,7 +282,6 @@ export function logView({ done }) {
       modeBox,
       text,
       listBox,
-      datalist,
       favBox),
     h('section', { class: 'card' },
       h('div', { class: 'label' }, 'Meal'), slotBox,

@@ -273,3 +273,9 @@ select.input { appearance: auto; }
 .item-main .icon-btn { flex: none; font-size: 1rem; color: var(--muted); }
 .item-hint { font-size: 0.8rem; color: var(--muted); margin: 3px 0 0 78px; }
 .item-hint.known { color: var(--accent); }
+.item-main select.input { flex: 1; min-width: 0; }
+.item-other { margin: 6px 40px 0 78px; }
+.link-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: inherit; min-height: 64px; }
+.link-card:active { background: var(--line); }
+.link-title { font-weight: 650; font-size: 1.05rem; }
+.link-card .chev { font-size: 1.6rem; color: var(--muted); }

@@ -1,5 +1,5 @@
 // Service worker: caches the app shell (never GitHub API responses).
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 const CACHE = `meal-tracker-${VERSION}`;
 const SHELL = [
   './',
