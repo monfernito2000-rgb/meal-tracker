@@ -199,7 +199,7 @@ export async function main() {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => {
     // A crash here would skip Apply; record nothing and let Apply mark the meals as failed.
     console.error(e.stack || e.message);

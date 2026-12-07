@@ -157,7 +157,7 @@ export async function main({ gh, opts } = {}) {
   return { results, committed };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => {
     console.error(e.stack || e.message);
     process.exit(1);
