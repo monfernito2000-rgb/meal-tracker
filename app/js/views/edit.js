@@ -70,7 +70,7 @@ export function detailActions(e) {
           if (!confirm('Delete this meal?')) return;
           enqueue(deleteCommand(e.id));
           toast('Deleted');
-          location.hash = `#/week/${e.local_date}`;
+          location.hash = `#/today/${e.local_date}`;
         },
       }, 'Delete meal')),
   ];

@@ -66,7 +66,7 @@ function dayBars(s, targets, todayDate) {
     h('div', { class: 'days' }, s.days.map((d, i) => {
       const future = d.date > todayDate;
       const cls = ['day', d.count ? '' : 'empty', future ? 'future' : '', d.date === todayDate ? 'today' : ''].join(' ');
-      return h('a', { class: cls, href: `#/day/${d.date}`, style: { textDecoration: 'none', color: 'inherit' }, 'aria-label': `${dayLong(i)}: ${int(d.kcal)} kcal, ${d.protein_g} g protein` },
+      return h('a', { class: cls, href: `#/today/${d.date}`, style: { textDecoration: 'none', color: 'inherit' }, 'aria-label': `${dayLong(i)}: ${int(d.kcal)} kcal, ${d.protein_g} g protein` },
         h('div', { class: 'k num' }, d.count ? int(d.kcal) : future ? '' : '–'),
         h('div', { class: 'col' },
           targets.daily_kcal ? h('i', { class: 'target', style: { bottom: `${(targets.daily_kcal / max) * 100}%` } }) : null,
@@ -76,8 +76,8 @@ function dayBars(s, targets, todayDate) {
     })));
 }
 
-export function entryList(list, failed, onRetry) {
-  if (!list.length) return h('div', { class: 'empty-state' }, 'No meals logged this week yet.');
+export function entryList(list, failed, onRetry, emptyText = 'No meals logged this week yet.') {
+  if (!list.length) return h('div', { class: 'empty-state' }, emptyText);
   const byDay = new Map();
   for (const e of [...list].sort((a, b) => Date.parse(b.eaten_at) - Date.parse(a.eaten_at))) {
     if (!byDay.has(e.local_date)) byDay.set(e.local_date, []);

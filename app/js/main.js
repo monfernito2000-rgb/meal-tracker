@@ -7,6 +7,7 @@ import { savedItemsView, savedItemsLink } from './views/items.js';
 import { retryCommand } from '../../core/commands.mjs';
 import { requestPersistence, getSettings, saveSettings, DEMO_REPO } from './store.js';
 import { weekView } from './views/week.js';
+import { todayView } from './views/today.js';
 import { historyView } from './views/history.js';
 import { settingsView } from './views/settings.js';
 import { detailView } from './views/detail.js';
@@ -16,9 +17,12 @@ const view = document.getElementById('view');
 const banner = document.getElementById('banner');
 
 function route() {
-  const [, name = 'week', arg] = (location.hash || '#/week').split('/');
+  const [, name = 'today', arg] = (location.hash || '#/today').split('/');
   return { name, arg: arg ? decodeURIComponent(arg) : null };
 }
+
+const onLog = () => { location.hash = '#/log'; };
+const onRetry = () => { enqueue(retryCommand()); toast('Retry sent'); };
 
 function render(fromData) {
   const r = route();
@@ -39,29 +43,33 @@ function render(fromData) {
       break;
     case 'entry':
       content = detailView(r.arg, { actions: detailActions });
-      tab = 'week';
+      tab = 'today';
       break;
     case 'edit':
       content = editView(r.arg);
-      tab = 'week';
+      tab = 'today';
       break;
     case 'log':
-      content = logView({ done: () => { location.hash = '#/week'; } });
-      tab = 'week';
+      content = logView({ done: () => { location.hash = '#/today'; } });
+      tab = 'today';
       break;
-    case 'day':
-    case 'week':
-    default: {
-      tab = 'week';
+    case 'week': {
       let date = null;
       if (r.arg && /^\d{4}-W\d{2}$/.test(r.arg)) date = weekKeyStart(r.arg);
       else if (r.arg && /^\d{4}-\d{2}-\d{2}$/.test(r.arg)) date = r.arg;
-      content = weekView({ date, onLog: () => { location.hash = '#/log'; }, onRetry: () => { enqueue(retryCommand()); toast('Retry sent'); } });
+      content = weekView({ date, onLog, onRetry });
+      break;
+    }
+    case 'day': // old links to a day: now the Today screen for that date
+    case 'today':
+    default: {
+      tab = 'today';
+      const date = r.arg && /^\d{4}-\d{2}-\d{2}$/.test(r.arg) ? r.arg : null;
+      content = todayView({ date, onLog, onRetry });
     }
   }
   mount(view, content);
   for (const a of document.querySelectorAll('.tabs a')) a.classList.toggle('active', a.dataset.tab === tab);
-  if (r.name === 'day' && r.arg) document.getElementById(`d-${r.arg}`)?.scrollIntoView({ block: 'start' });
   renderBanner();
 }
 

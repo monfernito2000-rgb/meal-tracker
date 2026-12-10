@@ -97,6 +97,11 @@ a { color: var(--accent); }
 .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 .bar.protein > span { background: var(--protein); }
 .bar .marker { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: 0.55; }
+.today-card .counter + .counter { margin-top: 6px; }
+.today-card .pending-pill { display: inline-block; margin-top: 8px; }
+.big.over { color: var(--warn); }
+.mid.reached { color: var(--accent); }
+.bar.over > span { background: var(--warn); }
 .pace { font-size: 0.9rem; margin-top: 4px; }
 .pace { color: var(--text); }
 
