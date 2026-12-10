@@ -56,7 +56,7 @@ export function settingsView({ extra } = {}) {
       result,
       isDemo(s)
         ? h('p', { class: 'note' }, 'Showing demo data. Enter your repository and token, then Save, to use your own log.')
-        : h('p', { class: 'note' }, 'No repository yet? ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); saveSettings({ repo: DEMO_REPO, token: '' }); refresh(); location.hash = '#/week'; } }, 'Try the demo data'))),
+        : h('p', { class: 'note' }, 'No repository yet? ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); saveSettings({ repo: DEMO_REPO, token: '' }); refresh(); location.hash = '#/today'; } }, 'Try the demo data'))),
 
     extra?.items ? extra.items() : null,
 

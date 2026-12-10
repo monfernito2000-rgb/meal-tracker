@@ -8,14 +8,14 @@ const SOURCE = { claude: 'Estimated by Claude', favorite: 'From a favorite', man
 export function detailView(id, { actions } = {}) {
   const e = entryById(id);
   if (!e) {
-    return [h('header', { class: 'top' }, h('a', { class: 'icon-btn', href: '#/week', 'aria-label': 'Back' }, '‹'), h('h1', null, 'Meal')),
+    return [h('header', { class: 'top' }, h('a', { class: 'icon-btn', href: '#/today', 'aria-label': 'Back' }, '‹'), h('h1', null, 'Meal')),
       h('div', { class: 'empty-state' }, 'This meal is no longer in your log.')];
   }
   const failure = state.view.failed.get(e.id);
   const placeholder = e.pending === 'estimate' && typeof e.kcal !== 'number';
   return [
     h('header', { class: 'top' },
-      h('a', { class: 'icon-btn', href: `#/week/${e.local_date}`, 'aria-label': 'Back' }, '‹'),
+      h('a', { class: 'icon-btn', href: `#/today/${e.local_date}`, 'aria-label': 'Back' }, '‹'),
       h('div', { style: { flex: 1 } }, h('div', { class: 'sub' }, `${dayLong(weekdayIndex(e.local_date))} ${dateShort(e.local_date)} · ${time(e.eaten_at)}`))),
     h('section', { class: 'card detail-head' },
       h('div', null,
